@@ -1,5 +1,6 @@
 <!DOCTYPE RCC><RCC version="1.0">
-<qresource prefix="/effects/blur/">
+<!-- Not /effects/blur/: KWin registers its own blur shaders there first, and the first one wins -->
+<qresource prefix="/effects/lightlyshaders_blur/">
   <file>shaders/downsample.frag</file>
   <file>shaders/noise.frag</file>
   <file>shaders/onscreen.frag</file>

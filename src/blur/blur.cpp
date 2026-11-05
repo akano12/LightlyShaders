@@ -75,8 +75,8 @@ BlurEffect::BlurEffect()
     BlurConfig::instance(effects->config());
 
     m_onscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/blur/shaders/vertex.vert"),
-                                                                              QStringLiteral(":/effects/blur/shaders/onscreen.frag"));
+                                                                              QStringLiteral(":/effects/lightlyshaders_blur/shaders/vertex.vert"),
+                                                                              QStringLiteral(":/effects/lightlyshaders_blur/shaders/onscreen.frag"));
     if (!m_onscreenPass.shader) {
         qCWarning(KWIN_BLUR) << "Failed to load onscreen pass shader";
         return;
@@ -88,8 +88,8 @@ BlurEffect::BlurEffect()
     }
 
     m_roundedOnscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                     QStringLiteral(":/effects/blur/shaders/onscreen_rounded.vert"),
-                                                                                     QStringLiteral(":/effects/blur/shaders/onscreen_rounded.frag"));
+                                                                                     QStringLiteral(":/effects/lightlyshaders_blur/shaders/onscreen_rounded.vert"),
+                                                                                     QStringLiteral(":/effects/lightlyshaders_blur/shaders/onscreen_rounded.frag"));
     if (!m_roundedOnscreenPass.shader) {
         qCWarning(KWIN_BLUR) << "Failed to load onscreen pass shader";
         return;
@@ -105,8 +105,8 @@ BlurEffect::BlurEffect()
     }
 
     m_downsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                                QStringLiteral(":/effects/blur/shaders/vertex.vert"),
-                                                                                QStringLiteral(":/effects/blur/shaders/downsample.frag"));
+                                                                                QStringLiteral(":/effects/lightlyshaders_blur/shaders/vertex.vert"),
+                                                                                QStringLiteral(":/effects/lightlyshaders_blur/shaders/downsample.frag"));
     if (!m_downsamplePass.shader) {
         qCWarning(KWIN_BLUR) << "Failed to load downsampling pass shader";
         return;
@@ -117,8 +117,8 @@ BlurEffect::BlurEffect()
     }
 
     m_upsamplePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                              QStringLiteral(":/effects/blur/shaders/vertex.vert"),
-                                                                              QStringLiteral(":/effects/blur/shaders/upsample.frag"));
+                                                                              QStringLiteral(":/effects/lightlyshaders_blur/shaders/vertex.vert"),
+                                                                              QStringLiteral(":/effects/lightlyshaders_blur/shaders/upsample.frag"));
     if (!m_upsamplePass.shader) {
         qCWarning(KWIN_BLUR) << "Failed to load upsampling pass shader";
         return;
@@ -129,8 +129,8 @@ BlurEffect::BlurEffect()
     }
 
     m_noisePass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                           QStringLiteral(":/effects/blur/shaders/vertex.vert"),
-                                                                           QStringLiteral(":/effects/blur/shaders/noise.frag"));
+                                                                           QStringLiteral(":/effects/lightlyshaders_blur/shaders/vertex.vert"),
+                                                                           QStringLiteral(":/effects/lightlyshaders_blur/shaders/noise.frag"));
     if (!m_noisePass.shader) {
         qCWarning(KWIN_BLUR) << "Failed to load noise pass shader";
         return;
