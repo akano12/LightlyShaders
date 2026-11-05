@@ -118,10 +118,7 @@ void main()
 
     // The texture covers the whole window including its shadow, if there is one. Work in
     // coordinates relative to the frame's top left corner (texture coordinates are y-down).
-    bool has_shadow = expanded_size != frame_size;
-    vec2 tex_size = has_shadow ? expanded_size : frame_size;
-    vec2 origin = has_shadow ? shadow_origin : vec2(0.0);
-    vec2 p = texcoord0 * tex_size - origin;
+    vec2 p = texcoord0 * expanded_size - shadow_origin;
 
     // All four corners and edges look the same, so mirror the position onto the nearest
     // horizontal and vertical edge. d is the distance inside the frame from those edges,
@@ -132,7 +129,7 @@ void main()
     // Whether the nearest vertical and horizontal edge have a shadow. Shadows can be lopsided,
     // a side without one is handled like a window without a shadow: there is no shadow to
     // continue into the rounded off area and nothing to draw the outer outline on.
-    vec4 shadow_extent = has_shadow ? vec4(origin, tex_size - frame_size - origin) : vec4(0.0); // left, top, right, bottom
+    vec4 shadow_extent = vec4(shadow_origin, expanded_size - frame_size - shadow_origin); // left, top, right, bottom
     // Less than half a pixel is rounding noise from scaling, not a shadow
     bvec2 edge_shadow = greaterThan(mix(shadow_extent.xy, shadow_extent.zw, vec2(far_side)), vec2(0.5));
     bool corner_shadow = all(edge_shadow);
@@ -140,7 +137,7 @@ void main()
     // Point just outside the frame on the nearest edges, where the shadow is sampled
     // to fill in the area cut off by the rounded corners
     vec2 shadow_sample = mix(vec2(-shadow_sample_offset), frame_size + shadow_sample_offset, vec2(far_side));
-    vec2 shadow_sample_tex = (shadow_sample + origin) / tex_size;
+    vec2 shadow_sample_tex = (shadow_sample + shadow_origin) / expanded_size;
 
     // Without a shadow both outlines are drawn inside the frame, with one the outer
     // outline is drawn on the shadow just outside of it. Per edge, x for the vertical one.
