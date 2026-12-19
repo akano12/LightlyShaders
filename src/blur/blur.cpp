@@ -304,6 +304,10 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
 
     if (content.has_value() || frame.has_value()) {
         BlurEffectData &data = m_windows[w];
+        if (data.content != content || data.frame != frame) {
+            // The blur item doesn't schedule repaints when only the region changes
+            w->addRepaintFull();
+        }
         data.content = content;
         data.frame = frame;
         if (!data.blurItem) {
@@ -311,8 +315,6 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
         }
         data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
         data.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
-        // The item doesn't schedule repaints when only the region changes
-        w->addRepaintFull();
     } else {
         if (auto it = m_windows.find(w); it != m_windows.end()) {
             effects->makeOpenGLContextCurrent();
