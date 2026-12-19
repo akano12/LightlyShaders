@@ -13,4 +13,7 @@ target_link_libraries(kwin_lightlyshaders_blur_config PRIVATE
     lightlyshaders_blurconfig
 )
 
+# The dialog is KWin's, so are its translations
+target_compile_definitions(kwin_lightlyshaders_blur_config PRIVATE TRANSLATION_DOMAIN="kwin")
+
 install(TARGETS kwin_lightlyshaders_blur_config DESTINATION ${KDE_INSTALL_PLUGINDIR}/kwin/effects/configs)
