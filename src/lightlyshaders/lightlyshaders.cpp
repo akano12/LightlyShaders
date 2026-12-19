@@ -28,6 +28,8 @@
 
 #include <QVector2D>
 
+#include <cmath>
+
 Q_STATIC_LOGGING_CATEGORY(LIGHTLYSHADERS, "kwin_effect_lightlyshaders", QtWarningMsg)
 
 namespace KWin
@@ -177,8 +179,9 @@ bool LightlyShadersEffect::drawWindow(const RenderTarget &renderTarget,
 
     // Use the scale of the output being painted, a window can span outputs with different scales
     const qreal scale = viewport.scale();
-    const RectF geo = w->frameGeometry().scaled(scale);
-    const RectF expGeo = w->expandedGeometry().scaled(scale);
+    // OffscreenEffect snaps the window to whole pixels, so do the same
+    const RectF geo = w->frameGeometry().scaled(scale).rounded();
+    const RectF expGeo = w->expandedGeometry().scaled(scale).rounded();
 
     ShaderManager *sm = ShaderManager::instance();
     sm->pushShader(m_shader.get());
@@ -192,8 +195,8 @@ bool LightlyShadersEffect::drawWindow(const RenderTarget &renderTarget,
     const bool inactive = m_inactiveOutlines && w != effects->activeWindow();
     m_shader->setUniform(m_uniforms.innerOutlineColor, straightColor(inactive ? m_inactiveInnerOutlineColor : m_innerOutlineColor));
     m_shader->setUniform(m_uniforms.outerOutlineColor, straightColor(inactive ? m_inactiveOuterOutlineColor : m_outerOutlineColor));
-    m_shader->setUniform(m_uniforms.innerOutlineWidth, float(m_innerOutlineWidth * scale));
-    m_shader->setUniform(m_uniforms.outerOutlineWidth, float(m_outerOutlineWidth * scale));
+    m_shader->setUniform(m_uniforms.innerOutlineWidth, float(std::round(m_innerOutlineWidth * scale)));
+    m_shader->setUniform(m_uniforms.outerOutlineWidth, float(std::round(m_outerOutlineWidth * scale)));
     m_shader->setUniform(m_uniforms.squircleRatio, m_helper.squircleRatio());
     m_shader->setUniform(m_uniforms.isSquircle, int(m_helper.isSquircle()));
 
