@@ -30,15 +30,6 @@
          <property name="suffix">
           <string>px</string>
          </property>
-         <property name="minimum">
-          <number>3</number>
-         </property>
-         <property name="maximum">
-          <number>64</number>
-         </property>
-         <property name="value">
-          <number>5</number>
-         </property>
         </widget>
        </item>
       </layout>
@@ -57,15 +48,6 @@
          <property name="suffix">
           <string>px</string>
          </property>
-         <property name="minimum">
-          <number>2</number>
-         </property>
-         <property name="maximum">
-          <number>6</number>
-         </property>
-         <property name="value">
-          <number>2</number>
-         </property>
         </widget>
        </item>
       </layout>
@@ -76,13 +58,10 @@
        <property name="text">
         <string>Draw inner outline</string>
        </property>
-         <property name="checked">
-          <bool>true</bool>
-         </property>
       </widget>
      </item>
 
-     <item row="4" column="7">
+     <item>
       <widget class="KColorButton" name="kcfg_InnerOutlineColor">
         <property name="alphaChannelEnabled">
          <bool>true</bool>
@@ -107,12 +86,6 @@
          <property name="suffix">
           <string>px</string>
          </property>
-         <property name="minimum">
-          <number>1</number>
-         </property>
-         <property name="maximum">
-          <number>10</number>
-         </property>
         </widget>
        </item>
       </layout>
@@ -123,13 +96,10 @@
        <property name="text">
         <string>Draw outer outline</string>
        </property>
-         <property name="checked">
-          <bool>true</bool>
-         </property>
       </widget>
      </item>
 
-     <item row="4" column="7">
+     <item>
       <widget class="KColorButton" name="kcfg_OuterOutlineColor">
         <property name="alphaChannelEnabled">
          <bool>true</bool>
@@ -153,12 +123,6 @@
         <widget class="QSpinBox" name="kcfg_OuterOutlineWidth">
          <property name="suffix">
           <string>px</string>
-         </property>
-         <property name="minimum">
-          <number>1</number>
-         </property>
-         <property name="maximum">
-          <number>10</number>
          </property>
         </widget>
        </item>
@@ -210,9 +174,6 @@
        <property name="text">
         <string>Disable for maximized windows</string>
        </property>
-         <property name="checked">
-          <bool>false</bool>
-         </property>
       </widget>
      </item>
      <item>
@@ -245,17 +206,8 @@
      </item>
      <item>
       <widget class="QSlider" name="kcfg_SquircleRatio">
-       <property name="minimum">
-        <number>2</number>
-       </property>
-       <property name="maximum">
-        <number>12</number>
-       </property>
        <property name="pageStep">
         <number>1</number>
-       </property>
-       <property name="value">
-        <number>5</number>
        </property>
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
