@@ -784,7 +784,12 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
     BorderRadius cornerRadius = w->window()->borderRadius();
     float cornerExponent = 2.0;
     if (effects->isEffectLoaded(QStringLiteral("kwin_effect_lightlyshaders")) && m_helper.shouldRound(w) && m_helper.cornersFit(w)) {
-        cornerRadius = BorderRadius(m_helper.roundness());
+        // Breeze rounds the bottom corners itself, the blur must not show where the window is cut more
+        const qreal radius = m_helper.roundness();
+        cornerRadius = BorderRadius(std::max(cornerRadius.topLeft(), radius),
+                                    std::max(cornerRadius.topRight(), radius),
+                                    std::max(cornerRadius.bottomRight(), radius),
+                                    std::max(cornerRadius.bottomLeft(), radius));
         if (m_helper.isSquircle()) {
             cornerExponent = m_helper.squircleRatio();
         }
