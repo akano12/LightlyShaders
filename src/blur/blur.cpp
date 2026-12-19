@@ -336,9 +336,7 @@ void BlurEffect::slotWindowAdded(EffectWindow *w)
 
     // Check if window needs rounding corners, again when a property that decides it changes
     m_helper.reevaluate(w);
-    m_helper.watch(w, this, [](EffectWindow *window) {
-        window->addRepaintFull();
-    });
+    m_helper.watch(w, this);
 
     setupDecorationConnections(w);
     connect(w, &EffectWindow::windowDecorationChanged, this, [this, w]() {

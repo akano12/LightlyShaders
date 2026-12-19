@@ -21,8 +21,9 @@ public:
     // Decides whether the window is managed, depending on its type and class
     void reevaluate(EffectWindow *w);
     // Decides it again whenever the window's class, caption or decoration changes, which some
-    // applications only set after the window is shown, then calls changed. Disconnected with context.
-    void watch(EffectWindow *w, QObject *context, const std::function<void(EffectWindow *)> &changed);
+    // applications only set after the window is shown, or when it is tiled, then calls changed
+    // if there is one. Disconnected with context.
+    void watch(EffectWindow *w, QObject *context, const std::function<void(EffectWindow *)> &changed = {});
     void windowDeleted(EffectWindow *w);
 
     // Whether the corners should be drawn in the window's current state

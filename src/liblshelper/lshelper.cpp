@@ -132,15 +132,18 @@ void LSHelper::reevaluate(EffectWindow *w)
 
 void LSHelper::watch(EffectWindow *w, QObject *context, const std::function<void(EffectWindow *)> &changed)
 {
-    // The class and caption signals come from the Window, which can outlive its EffectWindow
+    // The class, caption and tile signals come from the Window, which can outlive its EffectWindow
     const auto onChange = [this, changed, window = QPointer<EffectWindow>(w)]() {
         if (window) {
             reevaluate(window);
-            changed(window);
+            if (changed) {
+                changed(window);
+            }
         }
     };
     QObject::connect(w->window(), &Window::windowClassChanged, context, onChange);
     QObject::connect(w->window(), &Window::captionChanged, context, onChange);
+    QObject::connect(w->window(), &Window::tileChanged, context, onChange);
     QObject::connect(w, &EffectWindow::windowDecorationChanged, context, onChange);
 }
 

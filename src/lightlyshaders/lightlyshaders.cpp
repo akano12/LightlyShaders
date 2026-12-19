@@ -24,7 +24,6 @@
 #include <effect/effecthandler.h>
 #include <opengl/glshader.h>
 #include <opengl/glshadermanager.h>
-#include <window.h>
 
 #include <QVector2D>
 
@@ -94,13 +93,6 @@ void LightlyShadersEffect::watchWindow(EffectWindow *w)
     // Connected for every window, a reconfigure can change which ones are managed
     connect(w, &EffectWindow::windowFullScreenChanged, this, &LightlyShadersEffect::updateRedirect);
     connect(w, &EffectWindow::windowMaximizedStateChanged, this, &LightlyShadersEffect::updateRedirect);
-    // These come from the Window, which can outlive its EffectWindow
-    connect(w->window(), &Window::tileChanged, this, [this, window = QPointer<EffectWindow>(w)]() {
-        if (window) {
-            updateRedirect(window);
-        }
-    });
-
     m_helper.watch(w, this, [this](EffectWindow *window) {
         updateRedirect(window);
     });
@@ -130,6 +122,8 @@ void LightlyShadersEffect::updateRedirect(EffectWindow *w)
         unredirect(w);
         m_redirected.remove(w);
     }
+    // Also repaints the blur, whose corners follow
+    w->addRepaintFull();
 }
 
 void LightlyShadersEffect::reconfigure(ReconfigureFlags)
