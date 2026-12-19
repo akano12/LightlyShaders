@@ -4,7 +4,7 @@ uniform sampler2D sampler;
 
 uniform vec2 expanded_size;
 uniform vec2 frame_size;
-uniform vec2 shadow_origin; // frame position inside the texture: left and top shadow size
+uniform vec2 shadow_origin; // frame position inside the texture: left and bottom shadow size
 uniform float radius;
 uniform float shadow_sample_offset;
 uniform float inner_outline_width; // 0 when the outline is disabled
@@ -117,7 +117,7 @@ void main()
     vec4 tex = texture(sampler, texcoord0);
 
     // The texture covers the whole window including its shadow, if there is one. Work in
-    // coordinates relative to the frame's top left corner (texture coordinates are y-down).
+    // coordinates relative to the frame's bottom left corner (texture coordinates are y-up).
     vec2 p = texcoord0 * expanded_size - shadow_origin;
 
     // All four corners and edges look the same, so mirror the position onto the nearest
@@ -129,7 +129,7 @@ void main()
     // Whether the nearest vertical and horizontal edge have a shadow. Shadows can be lopsided,
     // a side without one is handled like a window without a shadow: there is no shadow to
     // continue into the rounded off area and nothing to draw the outer outline on.
-    vec4 shadow_extent = vec4(shadow_origin, expanded_size - frame_size - shadow_origin); // left, top, right, bottom
+    vec4 shadow_extent = vec4(shadow_origin, expanded_size - frame_size - shadow_origin); // left, bottom, right, top
     // Less than half a pixel is rounding noise from scaling, not a shadow
     bvec2 edge_shadow = greaterThan(mix(shadow_extent.xy, shadow_extent.zw, vec2(far_side)), vec2(0.5));
     bool corner_shadow = all(edge_shadow);

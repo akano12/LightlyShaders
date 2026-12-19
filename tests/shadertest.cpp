@@ -254,9 +254,9 @@ std::vector<unsigned char> ShaderTest::windowWithShadowTexture(const WindowParam
     std::vector<unsigned char> texture(width * height * 4);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            // Texture rows go down from the top, so the frame starts after the top shadow
-            const bool inFrame = x >= params.shadowLeft && x < params.shadowLeft + params.frameWidth && y >= params.shadowTop
-                && y < params.shadowTop + params.frameHeight;
+            // Texture rows go up from the bottom, so the frame starts after the bottom shadow
+            const bool inFrame = x >= params.shadowLeft && x < params.shadowLeft + params.frameWidth && y >= params.shadowBottom
+                && y < params.shadowBottom + params.frameHeight;
             unsigned char *pixel = &texture[(y * width + x) * 4];
             if (inFrame) {
                 pixel[0] = pixel[1] = pixel[2] = 200;
@@ -333,7 +333,7 @@ Image ShaderTest::renderWindow(const WindowParams &params, const std::vector<uns
         glUniform1i(glGetUniformLocation(p, "sampler"), 0);
         glUniform2f(glGetUniformLocation(p, "frame_size"), params.frameWidth, params.frameHeight);
         glUniform2f(glGetUniformLocation(p, "expanded_size"), params.textureWidth(), params.textureHeight());
-        glUniform2f(glGetUniformLocation(p, "shadow_origin"), params.shadowLeft, params.shadowTop);
+        glUniform2f(glGetUniformLocation(p, "shadow_origin"), params.shadowLeft, params.shadowBottom);
         glUniform1f(glGetUniformLocation(p, "radius"), params.radius);
         glUniform1f(glGetUniformLocation(p, "shadow_sample_offset"), params.shadowSampleOffset);
         glUniform1f(glGetUniformLocation(p, "inner_outline_width"), params.drawInnerOutline ? params.innerOutlineWidth : 0);
@@ -389,10 +389,10 @@ void ShaderTest::windowCornersMirrorEachOther()
         const int reach = int(s + params.radius) + 4;
         for (int y = 0; y < reach; ++y) {
             for (int x = 0; x < reach; ++x) {
-                const Color topLeft = image.at(x, y);
-                worst = std::max(worst, maxDifference(topLeft, image.at(image.width - 1 - x, y)));
-                worst = std::max(worst, maxDifference(topLeft, image.at(x, image.height - 1 - y)));
-                worst = std::max(worst, maxDifference(topLeft, image.at(image.width - 1 - x, image.height - 1 - y)));
+                const Color bottomLeft = image.at(x, y);
+                worst = std::max(worst, maxDifference(bottomLeft, image.at(image.width - 1 - x, y)));
+                worst = std::max(worst, maxDifference(bottomLeft, image.at(x, image.height - 1 - y)));
+                worst = std::max(worst, maxDifference(bottomLeft, image.at(image.width - 1 - x, image.height - 1 - y)));
             }
         }
         QVERIFY2(worst < 1e-4f, qPrintable(QStringLiteral("Corners differ by %1").arg(worst)));
@@ -532,8 +532,8 @@ void ShaderTest::sideWithoutShadowIsCut()
 
     const int left = int(params.shadowLeft);
     const int right = int(params.shadowLeft + params.frameWidth) - 1;
-    const int top = int(params.shadowTop);
-    const int bottom = int(params.shadowTop + params.frameHeight) - 1;
+    const int bottom = int(params.shadowBottom);
+    const int top = int(params.shadowBottom + params.frameHeight) - 1;
 
     // The top corners are cut away, there is no shadow there to fill them with
     QVERIFY2(image.at(left, top).a < 0.05f, "Top left corner must be cut");
@@ -545,7 +545,7 @@ void ShaderTest::sideWithoutShadowIsCut()
     // Without a shadow above, the outer outline is drawn inside the top edge, with one below it
     // is drawn on the shadow just outside the bottom edge
     QVERIFY(maxDifference(image.at(left + 100, top), {0, 1, 0, 1}) < 0.01f);
-    QVERIFY(maxDifference(image.at(left + 100, bottom + 1), {0, 1, 0, 1}) < 0.01f);
+    QVERIFY(maxDifference(image.at(left + 100, bottom - 1), {0, 1, 0, 1}) < 0.01f);
 }
 
 Image ShaderTest::renderBlur(GLuint program, float radius, float exponent)
