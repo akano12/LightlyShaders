@@ -219,11 +219,6 @@ bool LightlyShadersEffect::drawsCorners(EffectWindow *w) const
     return m_redirected.contains(w) && m_helper.cornersFit(w);
 }
 
-bool LightlyShadersEffect::supported()
-{
-    return effects->isOpenGLCompositing();
-}
-
 } // namespace KWin
 
 #include "lightlyshaders.moc"

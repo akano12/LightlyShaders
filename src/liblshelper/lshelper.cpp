@@ -70,8 +70,6 @@ bool LSHelper::isManagedWindow(EffectWindow *w) const
         QStringLiteral("krunner"),
         QStringLiteral("sddm"),
         QStringLiteral("vmware-user"),
-        QStringLiteral("latte-dock"),
-        QStringLiteral("lattedock"),
         QStringLiteral("plank"),
         QStringLiteral("cairo-dock"),
         QStringLiteral("albert"),

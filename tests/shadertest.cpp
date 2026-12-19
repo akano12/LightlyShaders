@@ -255,8 +255,8 @@ std::vector<unsigned char> ShaderTest::windowWithShadowTexture(const WindowParam
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             // Texture rows go up from the bottom, so the frame starts after the bottom shadow
-            const bool inFrame = x >= params.shadowLeft && x < params.shadowLeft + params.frameWidth && y >= params.shadowBottom
-                && y < params.shadowBottom + params.frameHeight;
+            const bool inFrame =
+                x >= params.shadowLeft && x < params.shadowLeft + params.frameWidth && y >= params.shadowBottom && y < params.shadowBottom + params.frameHeight;
             unsigned char *pixel = &texture[(y * width + x) * 4];
             if (inFrame) {
                 pixel[0] = pixel[1] = pixel[2] = 200;

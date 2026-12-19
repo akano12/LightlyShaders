@@ -38,8 +38,6 @@ public:
     LightlyShadersEffect();
     ~LightlyShadersEffect() override;
 
-    static bool supported();
-
     void reconfigure(ReconfigureFlags flags) override;
     void prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data) override;
     bool drawWindow(const RenderTarget &renderTarget,
