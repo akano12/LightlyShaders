@@ -11,19 +11,20 @@
 #include <QFile>
 #include <QTest>
 
+#include <array>
 #include <cmath>
 #include <functional>
 #include <vector>
 
 // The shaders include files from KWin's resources, which aren't installed. These stand-ins pass
-// colors through unchanged, the tests are about the shape and the outlines.
+// colors through unchanged, except that the saturation scales them so it can be seen to be applied.
 static const char *s_colorManagementStub =
     "vec4 sourceEncodingToNitsInDestinationColorspace(vec4 c) { return c; }\n"
     "vec4 nitsToDestinationEncoding(vec4 c) { return c; }\n"
     "vec3 doTonemapping(vec3 c) { return c; }\n";
 static const char *s_saturationStub =
     "uniform float saturation;\n"
-    "vec4 adjustSaturation(vec4 c) { return c; }\n";
+    "vec4 adjustSaturation(vec4 c) { return vec4(c.rgb * saturation, c.a); }\n";
 
 // Same as KWin's base.vert with TRAIT_MAP_TEXTURE
 static const char *s_windowVertexShader =
@@ -75,6 +76,8 @@ struct WindowParams {
     Color outerOutlineColor{0, 0, 0, 0.3f};
     bool squircle = false;
     int squircleRatio = 5;
+    float opacity = 1;
+    float saturation = 1;
 
     int textureWidth() const
     {
@@ -95,17 +98,25 @@ private Q_SLOTS:
 
     void windowCenterIsUnchanged();
     void windowCornersAreCut();
+    void windowSquircleHasTheRightShape();
     void windowCornersMirrorEachOther();
     void translucentCornerEdgesStayPremultiplied();
     void wideOutlinesDontFillTheCorner();
     void innerOutlineWiderThanTheRadiusCoversTheCorner();
     void outerOutlineSitsOnTheEdge();
     void outlineHasNoGapAtHalfPixelRadius();
+    void outlinesAreBlended();
+    void wideOuterOutlineFollowsTheCorner();
+    void opacityAndSaturationAreApplied();
     void shadowPassesThrough();
+    void shadowContinuesIntoTheCorner();
+    void shadowContinuesUpToTheEdges();
     void sideWithoutShadowIsCut();
 
     void blurCircleMatchesKWin();
     void blurSquircleOnlyChangesCorners();
+    void blurCornersHaveTheirOwnRadius();
+    void blurOpacityIsApplied();
 
 private:
     static QByteArray readSource(const QString &relativePath);
@@ -118,7 +129,8 @@ private:
                  const std::vector<unsigned char> &texture,
                  const std::function<void(GLuint)> &setUniforms);
     Image renderWindow(const WindowParams &params, const std::vector<unsigned char> &texture);
-    Image renderBlur(GLuint program, float radius, float exponent);
+    // The radii are in the order of KWin's BorderRadius::toVector(): top left, top right, bottom left, bottom right
+    Image renderBlur(GLuint program, const std::array<float, 4> &radii, float exponent, float opacity = 1);
     static std::vector<unsigned char> solidTexture(int width, int height, const Color &premultiplied);
     // An opaque frame surrounded by a faint shadow, laid out like the texture KWin hands the shader
     static std::vector<unsigned char> windowWithShadowTexture(const WindowParams &params);
@@ -344,7 +356,8 @@ Image ShaderTest::renderWindow(const WindowParams &params, const std::vector<uns
         glUniform4f(glGetUniformLocation(p, "outer_outline_color"), outer.r, outer.g, outer.b, outer.a);
         glUniform1i(glGetUniformLocation(p, "squircle_ratio"), params.squircleRatio);
         glUniform1i(glGetUniformLocation(p, "is_squircle"), params.squircle);
-        glUniform4f(glGetUniformLocation(p, "modulation"), 1, 1, 1, 1);
+        glUniform4f(glGetUniformLocation(p, "modulation"), params.opacity, params.opacity, params.opacity, params.opacity);
+        glUniform1f(glGetUniformLocation(p, "saturation"), params.saturation);
     });
 }
 
@@ -370,6 +383,26 @@ void ShaderTest::windowCornersAreCut()
         // Next to the corner along the edges, past the rounding, the window is opaque
         QVERIFY(image.at(int(params.radius) + 1, 0).a > 0.99f);
         QVERIFY(image.at(0, int(params.radius) + 1).a > 0.99f);
+    }
+}
+
+void ShaderTest::windowSquircleHasTheRightShape()
+{
+    WindowParams params;
+    params.radius = 30;
+    params.squircle = true;
+    const Image image = renderWindow(params, solidTexture(params.textureWidth(), params.textureHeight(), {1, 1, 1, 1}));
+    for (int y = 0; y < int(params.radius); ++y) {
+        for (int x = 0; x < int(params.radius); ++x) {
+            const float dx = params.radius - (x + 0.5f);
+            const float dy = params.radius - (y + 0.5f);
+            const float distance = std::pow(std::pow(dx, params.squircleRatio) + std::pow(dy, params.squircleRatio), 1.0f / params.squircleRatio);
+            if (distance < params.radius - 1) {
+                QVERIFY2(image.at(x, y).a > 0.99f, "The window must be opaque inside the squircle");
+            } else if (distance > params.radius + 1) {
+                QVERIFY2(image.at(x, y).a < 0.01f, "The window must be cut outside of the squircle");
+            }
+        }
     }
 }
 
@@ -500,6 +533,103 @@ void ShaderTest::outlineHasNoGapAtHalfPixelRadius()
     QVERIFY(maxDifference(image.at(7, 0), {0, 1, 0, 1}) < 0.01f);
 }
 
+void ShaderTest::outlinesAreBlended()
+{
+    WindowParams params;
+    params.drawOuterOutline = true;
+    params.outerOutlineColor = {0, 1, 0, 0.5f};
+    const Image image = renderWindow(params, solidTexture(params.textureWidth(), params.textureHeight(), {0.5f, 0.5f, 0.5f, 1}));
+    QVERIFY(maxDifference(image.at(0, 75), {0.25f, 0.75f, 0.25f, 1}) < 0.01f);
+}
+
+void ShaderTest::wideOuterOutlineFollowsTheCorner()
+{
+    // Wider than the shadow sample offset, and on the shadow outside of the rounded corner
+    WindowParams params;
+    params.shadowLeft = params.shadowRight = params.shadowTop = params.shadowBottom = 20;
+    params.outerOutlineWidth = 6;
+    params.drawOuterOutline = true;
+    params.outerOutlineColor = {0, 1, 0, 1};
+    const Image image = renderWindow(params, windowWithShadowTexture(params));
+    const float center = params.shadowLeft + params.radius;
+    for (int y = 0; y < int(center); ++y) {
+        for (int x = 0; x < int(center); ++x) {
+            const float distance = std::hypot(center - (x + 0.5f), center - (y + 0.5f));
+            if (distance < params.radius - 1) {
+                QVERIFY2(image.at(x, y).g < 0.8f, "The outer outline must stay outside of the window");
+            } else if (distance > params.radius + 1 && distance < params.radius + params.outerOutlineWidth - 1) {
+                QVERIFY2(maxDifference(image.at(x, y), {0, 1, 0, 1}) < 0.01f, "The outer outline must follow the corner");
+            }
+        }
+    }
+}
+
+void ShaderTest::opacityAndSaturationAreApplied()
+{
+    WindowParams params;
+    params.opacity = 0.5f;
+    params.saturation = 0.5f;
+    const Image image = renderWindow(params, solidTexture(params.textureWidth(), params.textureHeight(), {0.8f, 0.4f, 0.4f, 1}));
+    QVERIFY(maxDifference(image.at(100, 75), {0.2f, 0.1f, 0.1f, 0.5f}) < 0.01f);
+}
+
+// A shadow that gets stronger to the right and to the top, so it shows where a pixel was sampled
+static float slopedShadow(int x, int y)
+{
+    return (10 + x + y) / 255.0f;
+}
+
+static WindowParams slopedShadowParams()
+{
+    WindowParams params;
+    params.frameWidth = 60;
+    params.frameHeight = 50;
+    params.shadowLeft = params.shadowRight = params.shadowTop = params.shadowBottom = 20;
+    params.radius = 20;
+    // In the middle of a pixel, so it is clear which one is sampled
+    params.shadowSampleOffset = 2.5f;
+    return params;
+}
+
+static std::vector<unsigned char> slopedShadowTexture(const WindowParams &params)
+{
+    const int width = params.textureWidth();
+    const int height = params.textureHeight();
+    std::vector<unsigned char> texture(width * height * 4, 0);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const bool inColumns = x >= params.shadowLeft && x < params.shadowLeft + params.frameWidth;
+            const bool inRows = y >= params.shadowBottom && y < params.shadowBottom + params.frameHeight;
+            // The two pixels next to the frame are opaque like the frame, they must be covered by the shadow
+            const bool left = inRows && x >= params.shadowLeft - 2 && x < params.shadowLeft;
+            const bool bottom = inColumns && y >= params.shadowBottom - 2 && y < params.shadowBottom;
+            const bool opaque = (inColumns && inRows) || left || bottom;
+            texture[(y * width + x) * 4 + 3] = opaque ? 255 : std::lround(slopedShadow(x, y) * 255);
+        }
+    }
+    return texture;
+}
+
+void ShaderTest::shadowContinuesIntoTheCorner()
+{
+    const WindowParams params = slopedShadowParams();
+    const Image image = renderWindow(params, slopedShadowTexture(params));
+    // Pixels that are cut off, towards both ends of the bottom left corner
+    for (const auto &[x, y] : {std::pair{20, 20}, {20, 32}, {32, 20}}) {
+        QVERIFY(std::fabs(image.at(x, y).a - slopedShadow(x, y)) < 1.5f / 255);
+    }
+}
+
+void ShaderTest::shadowContinuesUpToTheEdges()
+{
+    const WindowParams params = slopedShadowParams();
+    const Image image = renderWindow(params, slopedShadowTexture(params));
+    for (const int outside : {18, 19}) {
+        QVERIFY(std::fabs(image.at(outside, 45).a - slopedShadow(17, 45)) < 1.5f / 255);
+        QVERIFY(std::fabs(image.at(50, outside).a - slopedShadow(50, 17)) < 1.5f / 255);
+    }
+}
+
 void ShaderTest::shadowPassesThrough()
 {
     WindowParams params;
@@ -548,7 +678,7 @@ void ShaderTest::sideWithoutShadowIsCut()
     QVERIFY(maxDifference(image.at(left + 100, bottom - 1), {0, 1, 0, 1}) < 0.01f);
 }
 
-Image ShaderTest::renderBlur(GLuint program, float radius, float exponent)
+Image ShaderTest::renderBlur(GLuint program, const std::array<float, 4> &radii, float exponent, float opacity)
 {
     const int width = 320;
     const int height = 240;
@@ -567,9 +697,9 @@ Image ShaderTest::renderBlur(GLuint program, float radius, float exponent)
         glUniform1i(glGetUniformLocation(p, "texUnit"), 0);
         glUniform1f(glGetUniformLocation(p, "offset"), 3);
         glUniform2f(glGetUniformLocation(p, "halfpixel"), 0.5f / width, 0.5f / height);
-        glUniform1f(glGetUniformLocation(p, "opacity"), 1);
+        glUniform1f(glGetUniformLocation(p, "opacity"), opacity);
         glUniform4f(glGetUniformLocation(p, "box"), width / 2.0f, height / 2.0f, width / 2.0f, height / 2.0f);
-        glUniform4f(glGetUniformLocation(p, "cornerRadius"), radius, radius, radius, radius);
+        glUniform4f(glGetUniformLocation(p, "cornerRadius"), radii[0], radii[1], radii[2], radii[3]);
         glUniform1f(glGetUniformLocation(p, "cornerExponent"), exponent);
     });
 }
@@ -577,8 +707,8 @@ Image ShaderTest::renderBlur(GLuint program, float radius, float exponent)
 void ShaderTest::blurCircleMatchesKWin()
 {
     for (const float radius : {0.0f, 3.0f, 11.0f, 40.0f}) {
-        const Image ours = renderBlur(m_blurProgram, radius, 2);
-        const Image reference = renderBlur(m_blurReferenceProgram, radius, 2);
+        const Image ours = renderBlur(m_blurProgram, {radius, radius, radius, radius}, 2);
+        const Image reference = renderBlur(m_blurReferenceProgram, {radius, radius, radius, radius}, 2);
         float worst = 0;
         for (int y = 0; y < ours.height; ++y) {
             for (int x = 0; x < ours.width; ++x) {
@@ -592,8 +722,8 @@ void ShaderTest::blurCircleMatchesKWin()
 void ShaderTest::blurSquircleOnlyChangesCorners()
 {
     const float radius = 30;
-    const Image circle = renderBlur(m_blurProgram, radius, 2);
-    const Image squircle = renderBlur(m_blurProgram, radius, 5);
+    const Image circle = renderBlur(m_blurProgram, {radius, radius, radius, radius}, 2);
+    const Image squircle = renderBlur(m_blurProgram, {radius, radius, radius, radius}, 5);
     int changedInCorners = 0;
     for (int y = 0; y < circle.height; ++y) {
         for (int x = 0; x < circle.width; ++x) {
@@ -607,6 +737,32 @@ void ShaderTest::blurSquircleOnlyChangesCorners()
         }
     }
     QVERIFY2(changedInCorners > 0, "A squircle must change the corners");
+}
+
+void ShaderTest::blurCornersHaveTheirOwnRadius()
+{
+    // Decorations can round some corners more than others. Blur vertices are y-down, so row 0 is the top.
+    const std::array<float, 4> radii = {0, 60, 20, 40};
+    const Image image = renderBlur(m_blurProgram, radii, 2);
+    for (int corner = 0; corner < 4; ++corner) {
+        const bool right = corner % 2;
+        const bool bottom = corner >= 2;
+        int cut = 0;
+        while (image.at(right ? image.width - 1 - cut : cut, bottom ? image.height - 1 - cut : cut).a < 0.5f) {
+            ++cut;
+        }
+        // How far a circle is from the corner along the diagonal
+        const float expected = radii[corner] * (1 - std::sqrt(0.5f));
+        QVERIFY2(std::fabs(cut - expected) < 1.5f, qPrintable(QStringLiteral("Corner %1 is cut by %2, expected %3").arg(corner).arg(cut).arg(expected)));
+    }
+}
+
+void ShaderTest::blurOpacityIsApplied()
+{
+    const Image opaque = renderBlur(m_blurProgram, {10, 10, 10, 10}, 2);
+    const Image half = renderBlur(m_blurProgram, {10, 10, 10, 10}, 2, 0.5f);
+    const Color color = opaque.at(160, 120);
+    QVERIFY(maxDifference(half.at(160, 120), {color.r / 2, color.g / 2, color.b / 2, color.a / 2}) < 0.01f);
 }
 
 QTEST_GUILESS_MAIN(ShaderTest)
