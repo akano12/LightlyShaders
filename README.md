@@ -18,7 +18,7 @@ It rounds the corners of windows, with optional outlines, and works correctly wi
 - Corner size, round or squircled corners
 - Inner and outer outlines, with their own colors and widths, optionally different for inactive windows
 - Disable for maximized or tiled windows
-- Excluded window classes, for applications that draw their own shape
+- Excluded window classes, for applications that draw their own shape. Also useful for HDR video players: KWin draws rounded windows in standard dynamic range, unless they are fullscreen
 
 # Dependencies
 Plasma >= 6.8.4.
