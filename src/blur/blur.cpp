@@ -73,6 +73,8 @@ static QMatrix4x4 colorTransformMatrix(qreal saturation, qreal contrast)
 BlurEffect::BlurEffect()
 {
     BlurConfig::instance(effects->config());
+    // Before the early returns below, reconfigure() needs the values even if a shader fails to load
+    initBlurStrengthValues();
 
     m_onscreenPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
                                                                               QStringLiteral(":/effects/lightlyshaders_blur/shaders/vertex.vert"),
@@ -139,7 +141,6 @@ BlurEffect::BlurEffect()
         m_noisePass.noiseTextureSizeLocation = m_noisePass.shader->uniformLocation("noiseTextureSize");
     }
 
-    initBlurStrengthValues();
     reconfigure(ReconfigureAll);
 
 #if KWIN_BUILD_X11
